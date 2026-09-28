@@ -1,8 +1,11 @@
 # FieldNode
 
-FieldNode is a programmable low-voltage I/O board for sensing contacts and
-controlling external equipment through a dry-contact relay. The R1 design
-lives in `r1/`.
+FieldNode is a family of programmable low-voltage I/O boards for sensing
+contacts and controlling external equipment through dry-contact relays.
+
+- `r1/` - FieldNode R1, the current single-relay design described below.
+- `r2/` - FieldNode R2, a two-relay work in progress. Its new footprints still
+  need placement and routing; it is not a manufacturing-ready design.
 
 The R1 KiCad project is the editable implementation of the board. Python is a
 readable electrical contract and checks that the hand-edited schematic still
@@ -10,13 +13,34 @@ implements the intended circuit.
 
 ![FieldNode R1 PCB routing with top, bottom, and internal power layers](images/stacked-routing.webp)
 
-## R2 status
+## R2 relay expansion (work in progress)
 
-A two-relay R2 is under development on the
-[R2 branch](https://github.com/leonardcser/fieldnode/tree/feature/r2-relay-expansion).
-It is not a manufacturing-ready design: the new relay footprints still need
-placement and routing, followed by zone refill, ERC/DRC, electrical testing,
-and new manufacturing outputs. R1 remains the documented board here.
+R2 retains the first relay on GPIO4/J2 and adds the same circuit on GPIO18/J4:
+Omron G5V-1 DC5, AO3400A, SS14 flyback diode, 100 ohm gate resistor,
+100 kohm pulldown, and a yellow indicator with 1 kohm resistor. Both connectors
+use pin 1 = NC, pin 2 = COM, pin 3 = NO. J5 UART programming remains available;
+GPIO18 is no longer available for native USB.
+
+R1 hardware has only the first relay. Use of R2's second output requires
+application-specific firmware and commissioning; see the R2 section of
+`SOW.md`.
+
+New footprints K2, Q2, D8, D9, R21-R23, and J4 are staged outside the PCB.
+Existing footprints, routed copper, vias, and zone fills are preserved. Complete
+placement and routing, refill zones, resolve ERC/DRC, perform electrical tests,
+and regenerate manufacturing outputs before fabrication. Do not treat the
+inherited simulations as physical qualification of the new layout.
+
+The current circuit check matches 74 schematic components and 45 nets. ERC
+reports one inherited U1 library-copy warning. DRC with zone refill reports
+50 violations, 33 unconnected items, and four schematic-parity issues. These
+are not release results: finish placement and routing and resolve the reports
+before manufacturing.
+
+Manufacturer sources, drawing comparisons, and source hashes are recorded in
+[`r2/datasheets/README.md`](r2/datasheets/README.md). J2 and J4 use the same
+Phoenix footprint and 3D model as proxies for the specified DORABO connector.
+The hole pattern matches, but the model is not an exact DORABO mechanical model.
 
 ## Project commands
 
@@ -82,7 +106,8 @@ GPIO7 drives the status LED. GPIO6 is wired for a local button, but its action
 is chosen by the firmware. The board does not imply a particular relay pulse,
 contact meaning, or Home Assistant entity. Configure safe output defaults and
 validate the input polarity, boot behavior, and connected equipment for each
-installation. The planned R2 second relay is not part of R1.
+installation. R2's second independent relay on GPIO18 remains a prototype;
+it is not yet a manufacturing-ready design.
 
 Application-specific firmware, wiring, credentials, device names, and
 integrations belong with the deployment, not this hardware repository. Do not

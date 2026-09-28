@@ -4,6 +4,29 @@
 
 Define the requirements, fixed decisions, boundaries, and acceptance checks for the FieldNode R1 programmable low-voltage I/O board. Its firmware and connected equipment are application-specific. The released KiCad project and generated BOM are the source of truth for individual component identities.
 
+## R2 applicability (work in progress)
+
+R1 remains unchanged. R2 inherits the fabrication, environment, sourcing,
+SELV-only contact limits, and acceptance requirements below, with these differences:
+
+- Two independently controlled, non-latching SPDT dry-contact relay outputs,
+  each exposing NC, COM, and NO. Each coil uses a 3.3 V logic-level N-channel
+  MOSFET, 100 ohm gate resistor, 100 kohm gate pulldown, flyback diode, and indicator.
+- The second output is independently programmable. Neither relay is a
+  safety-rated lockout. Power loss releases both relays; the connected
+  equipment must remain safe in that state.
+- Qualification shall cover zero, one, and two energized relays, including
+  continuous energization of the second relay and simultaneous Wi-Fi activity.
+  Each nominal 5 V coil draws 30 mA; allow additional indicator current and
+  coil-resistance/temperature tolerances. Verify the auxiliary supply's
+  remaining capacity rather than assuming its nominal voltage is sufficient.
+- GPIO18 is allocated to the second relay. Native USB on GPIO18/19 is therefore
+  unavailable; J5 UART programming and the existing development-header pins remain.
+- The current R2 PCB is a placement/routing handoff, not a release: new footprints
+  are outside the outline and unconnected. Existing routing and zone fills are
+  preserved. Complete placement, routing, zone refill, ERC/DRC, electrical testing,
+  and updated manufacturing outputs before fabrication.
+
 ## Deliverables
 
 1. One assembled and tested FieldNode R1 controller PCB built from the released KiCad package.
@@ -24,7 +47,7 @@ Define the requirements, fixed decisions, boundaries, and acceptance checks for 
 - Protected reed-switch and optional external-button inputs.
 - The relay contacts supply no voltage; use only a compatible SELV control circuit.
 - Power J1 only from a documented 24 VAC or 24 VDC supply within the specified input range. Do not assume an equipment terminal provides usable power without verifying its rating and function.
-- Connect the relay only to a documented, compatible SELV control circuit. Verify the circuit's voltage, current, and behavior before wiring.
+- Connect each relay only to a documented, compatible SELV control circuit. Verify the circuit's voltage, current, and behavior before wiring.
 - Relay contacts are limited to SELV circuits: 30 VAC or 60 VDC maximum. Mains switching is not permitted.
 - The PCB is installed inside a separate weatherproof enclosure; the bare PCB is not weatherproof.
 - J5 UART and J6 power/GPIO development connectors remain. J7 programming pads are removed.

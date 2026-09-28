@@ -1,0 +1,4 @@
+(sym_lib_table
+  (version 7)
+  (lib (name "FieldNodeR2")(type "KiCad")(uri "${KIPRJMOD}/FieldNodeR2.kicad_sym")(options "")(descr "FieldNode R2 project-specific symbols"))
+)
