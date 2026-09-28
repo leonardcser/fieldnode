@@ -1,0 +1,4 @@
+(fp_lib_table
+  (version 7)
+  (lib (name "FieldNodeR1")(type "KiCad")(uri "${KIPRJMOD}/fieldnode-r1.pretty")(options "")(descr "FieldNode R1 project-specific footprints"))
+)

@@ -1,0 +1,104 @@
+set shell := ["bash", "-euo", "pipefail", "-c"]
+
+kicad := env_var_or_default("KICAD_CLI", "/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli")
+
+# List available project commands.
+default:
+    @just --list
+
+# Install the locked Python environment.
+setup:
+    uv sync
+
+# Run the circuit contract, ERC, DRC, and source checks.
+check: contract erc drc lint thermal-test input-hold-up-test
+
+# Compare the Python electrical contract with the KiCad schematic.
+contract:
+    uv run circuit.py check
+
+# Print the deterministic circuit connection report.
+connections:
+    uv run circuit.py connections
+
+# Validate live LCSC stock, PCB metadata, and local datasheets.
+sourcing:
+    uv run circuit.py sourcing
+
+# Run KiCad ERC and write out/reports/fieldnode-r1-erc.rpt.
+erc:
+    mkdir -p out/reports
+    "{{kicad}}" sch erc --severity-all \
+        -o out/reports/fieldnode-r1-erc.rpt fieldnode-r1.kicad_sch
+
+# Run KiCad DRC with zone refill and schematic parity checks.
+drc:
+    mkdir -p out/reports
+    "{{kicad}}" pcb drc --refill-zones --schematic-parity --severity-all \
+        -o out/reports/fieldnode-r1-drc.rpt fieldnode-r1.kicad_pcb
+
+# Check Python syntax and Git diff whitespace.
+lint:
+    uv run python -m py_compile circuit.py scripts/manufacturing.py \
+        fieldnode-r1.3dshapes/generate_100ZLJ100M12.5X16_step.py \
+        simulations/power/generate.py simulations/thermal.py simulations/test_thermal.py \
+        simulations/input_hold_up.py simulations/test_input_hold_up.py
+    git diff --check
+    git diff --cached --check
+    git diff HEAD --check
+
+# Screen enclosure temperatures over load, input, cooling, and sunlight assumptions.
+thermal:
+    uv run python simulations/thermal.py
+
+# Check thermal-model physics invariants and numerical convergence.
+thermal-test:
+    uv run python -m unittest discover -s simulations -p 'test_thermal.py'
+
+# Sweep input dips, outages and reservoir capacitance using ngspice.
+input-hold-up:
+    uv run python simulations/input_hold_up.py
+
+# Check input-energy physics, ngspice integration and report generation.
+input-hold-up-test:
+    uv run python -m unittest discover -s simulations -p 'test_input_hold_up.py'
+
+# Regenerate the project-local C1 STEP model.
+step:
+    uv run --with cadquery python \
+        fieldnode-r1.3dshapes/generate_100ZLJ100M12.5X16_step.py
+
+# Export top and bottom 3D board previews.
+render:
+    mkdir -p out/previews
+    "{{kicad}}" pcb render --quality high --use-board-stackup-colors \
+        --floor --perspective --side top --width 2400 --height 1600 \
+        -o out/previews/fieldnode-r1-top.png fieldnode-r1.kicad_pcb
+    "{{kicad}}" pcb render --quality high --use-board-stackup-colors \
+        --floor --perspective --side bottom --width 2400 --height 1600 \
+        -o out/previews/fieldnode-r1-bottom.png fieldnode-r1.kicad_pcb
+
+# Export the complete hierarchical schematic as PDF.
+schematic-pdf:
+    mkdir -p out/previews
+    "{{kicad}}" sch export pdf \
+        -o out/previews/fieldnode-r1-schematic.pdf fieldnode-r1.kicad_sch
+
+# Generate and validate the JLCPCB fabrication and hand-assembly package.
+manufacture: check
+    uv run python scripts/manufacturing.py generate
+
+# Regenerate the manufacturing package without rerunning design checks.
+manufacture-fast:
+    uv run python scripts/manufacturing.py generate
+
+# Validate the existing manufacturing package without regenerating it.
+manufacture-validate:
+    uv run python scripts/manufacturing.py validate
+
+# Run the complete release workflow, including live sourcing validation.
+release: manufacture sourcing
+
+# Remove all ignored reports, previews, and manufacturing outputs.
+clean:
+    rm -rf out

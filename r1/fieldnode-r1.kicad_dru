@@ -1,0 +1,10 @@
+(version 1)
+
+# J5 and J6 pin-1 arrows intentionally overlap their connector outlines and
+# labels. The project ignores silkscreen-to-silkscreen overlap globally while
+# retaining silkscreen-to-copper clearance checks.
+# SW1 intentionally uses PCB value LOCAL instead of schematic value LOCAL TEST.
+
+(rule "K1 controlled land-pattern clearance"
+  (condition "A.Parent == 'K1' && B.Parent == 'K1'")
+  (constraint clearance (min 0.50mm)))

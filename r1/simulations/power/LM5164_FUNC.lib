@@ -1,0 +1,35 @@
+* Functional LM5164 model for ngspice system-level transient analysis.
+* Models 303.4 kHz switching, 3 ms soft-start, UVLO, switch resistance,
+* current limiting, and PGOOD. Not valid for EMI or internal IC timing.
+
+.subckt LM5164_FUNC BST EN_UVLO FB GND PAD PGOOD RON SW VIN
+
+* Soft-start ramp: 0 V to the 1.2 V feedback reference in 3 ms.
+C_SS SS GND 1n IC=0
+B_SS_CHARGE GND SS I={V(EN_UVLO)>1.45 ? 400n : 0}
+B_SS_RESET SS GND I={V(EN_UVLO)>1.45 ? 0 : V(SS)*1}
+B_SS_CLAMP SS GND I={V(SS)>1.2 ? (V(SS)-1.2)*1k : 0}
+
+* Feed-forward PWM plus feedback correction. The 4.167 ratio corresponds to 5 V / 1.2 V.
+B_DUTY DUTY GND V={min(max((V(SS)*4.167)/max(V(VIN,GND),1)+2*(V(SS)-V(FB,GND)),0),0.98)}
+B_PWM PWM GND V={V(EN_UVLO)>1.45 && I(V_MON)<1.25 && time-3.2967u*floor(time/3.2967u)<V(DUTY)*3.2967u ? 1 : 0}
+B_PWM_BAR PWM_BAR GND V={1-V(PWM)}
+
+* Synchronous power stage. V_MON presents a zero-volt current-sense element.
+S_HS VIN SW_INT PWM GND HS_SWITCH
+S_LS SW_INT GND PWM_BAR GND LS_SWITCH
+V_MON SW_INT SW 0
+.model HS_SWITCH SW(Ron=725m Roff=1G Vt=0.5 Vh=0.05)
+.model LS_SWITCH SW(Ron=340m Roff=1G Vt=0.5 Vh=0.05)
+
+* PWM is inhibited above the minimum 1.25 A cycle-by-cycle current limit.
+
+* Open-drain PGOOD approximation with 1.14 V rising and 1.08 V falling thresholds.
+B_PGOOD_CTRL PG_CTRL GND V={1.2-V(FB,GND)}
+S_PGOOD PGOOD GND PG_CTRL GND PGOOD_SWITCH
+.model PGOOD_SWITCH SW(Ron=30 Roff=1G Vt=90m Vh=30m)
+
+R_BST BST SW 100Meg
+R_PAD PAD GND 1m
+R_RON RON GND 100Meg
+.ends LM5164_FUNC

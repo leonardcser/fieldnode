@@ -1,0 +1,31 @@
+# Python and uv
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# SKiDL and generated reports
+*.erc
+*.log
+*.net
+*.net.xml
+*.rpt
+
+# KiCad editor-local and temporary files
+*.kicad_prl
+~*.lck
+_autosave-*
+*-backups/
+fp-info-cache
+
+# Generated manufacturing outputs
+/out/
+
+# ESPHome credentials and generated firmware
+/secrets.yaml
+/device-secrets.yaml
+/.esphome/
+
+# Local history and macOS metadata
+.history/
+.DS_Store
